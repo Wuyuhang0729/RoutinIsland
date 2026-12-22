@@ -89,9 +89,7 @@ namespace RoutinIsland {
         readonly Spring motion=new Spring();
         readonly Stopwatch clock=new Stopwatch();
         readonly RotateTransform arrow=new RotateTransform();
-        readonly TranslateTransform details=new TranslateTransform();
-        readonly TranslateTransform title=new TranslateTransform();
-        readonly TranslateTransform summary=new TranslateTransform();
+        readonly TranslateTransform markOffset=new TranslateTransform();
         double extension;
         readonly DispatcherTimer hover=new DispatcherTimer();
         readonly DispatcherTimer leave=new DispatcherTimer();
@@ -251,14 +249,15 @@ namespace RoutinIsland {
             var standard=E<DockPanel>("Standard");
             var small=E<Grid>("Mini");
             extension=p;
-            double u=Math.Min(1,p), blend=Ease((u-.27)/.32);
-            double spread=Ease(u/.55);
+            // Only the shell follows the spring past its rest position. Finish
+            // changing text layout while both header labels are transparent.
+            double u=Math.Min(1,p), blend=Ease((u-.42)/.31);
+            double spread=Ease(u/.50), layout=Ease((u-.23)/.19);
             body.Width=docked?352:240+112*spread;
-            E<Grid>("Head").Margin=docked?new Thickness(16+54*(1-spread),5+u,12+58*(1-spread),5*(1-u)):
-                new Thickness(14+2*spread,5+8*u,14-2*spread,5*(1-u));
+            E<Grid>("Head").Margin=docked?new Thickness(16,5+layout,12,5*(1-layout)):
+                new Thickness(14+2*layout,5+8*layout,14-2*layout,5*(1-layout));
+            markOffset.X=docked?54*(1-Ease(u/.42)):0;
             arrow.Angle=180*(1-p);
-            summary.Y=-7*Ease(u/.35);
-            title.Y=7*(1-p);
             small.Opacity=1-Ease(u/.23);
             standard.Opacity=Btn("Refresh").Opacity=Btn("Fold").Opacity=blend;
             Show("Fold",blend>0);
@@ -270,10 +269,9 @@ namespace RoutinIsland {
             reveal.IsHitTestVisible=!mini&&u>.85;
             bool twoRows=E<StackPanel>("Metrics").Visibility==Visibility.Visible &&
                 E<ContentControl>("Month").Visibility==Visibility.Visible;
-            expanded.Opacity=Ease((u-(twoRows ? .48 : .58))/.26);
+            expanded.Opacity=Ease((u-(twoRows ? .50 : .58))/.26);
             E<ContentControl>("Month").Opacity=Ease((u-.76)/.19);
             E<Border>("Rule").Opacity=E<DockPanel>("Footer").Opacity=Ease((u-.935)/.065);
-            details.Y=24*(p-1);
             if (!docked) E<Border>("Card").CornerRadius=new CornerRadius(23+16*Math.Sin(Math.PI*u));
             if (settled) {
                 reveal.Height=double.NaN;
@@ -336,6 +334,7 @@ namespace RoutinIsland {
         void Dock(bool value) {
             leave.Stop(); hover.Stop();
             docked=value; pin=false;
+            E<Grid>("Mini").Margin=new Thickness(docked?64:10,0,0,0);
             if (!docked) E<StackPanel>("Body").Clip=null;
             var card=E<Border>("Card");
             card.Margin=docked?new Thickness(52,0,52,12):new Thickness(12);
@@ -437,9 +436,7 @@ namespace RoutinIsland {
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Island.xaml"))
                 window=(Window)XamlReader.Load(stream);
             E<System.Windows.Shapes.Path>("Chevron").RenderTransform=arrow;
-            E<StackPanel>("Expanded").RenderTransform=details;
-            E<DockPanel>("Standard").RenderTransform=title;
-            E<Grid>("Mini").RenderTransform=summary;
+            E<Viewbox>("Mark").RenderTransform=markOffset;
             var area=SystemParameters.WorkArea;
             window.Left=area.Left+(area.Width-378)/2; window.Top=area.Top+1;
             bool small=false,attach=true,keep=false;
@@ -511,6 +508,52 @@ namespace RoutinIsland {
             window.Show(); window.UpdateLayout(); Clamp(); SavePosition(); timer.Start();
         }
 #if TEST
+        // Compare actual layout coordinates, including nested Viewboxes and
+        // render transforms, while the shell expands and rebounds.
+        public void TestTextPositions(Usage data) {
+            editing=false;
+            View(data);
+            State("15:08:29 更新   ·   每分钟同步");
+            var surface=E<Grid>("Surface");
+            var panel=new Grid {Resources=window.Resources,UseLayoutRounding=true};
+            window.Content=null;
+            try {
+                foreach(bool snap in new[]{true,false}) {
+                    Dock(snap);
+                    panel.Children.Add(surface);
+                    var positions=new System.Collections.Generic.Dictionary<TextBlock,Point>();
+                    void Inspect(DependencyObject parent) {
+                        var element=parent as UIElement;
+                        if (element!=null && (element.Visibility!=Visibility.Visible || element.Opacity<=0)) return;
+                        var label=parent as TextBlock;
+                        if (label!=null && label.Text.Length>0) {
+                            Point pt=label.TranslatePoint(new Point(),surface);
+                            if (positions.TryGetValue(label,out var start) && (pt-start).Length>.01)
+                                throw new Exception($"Moving text: {label.Text} at {start} -> {pt}, phase {extension}");
+                            positions[label]=pt;
+                        }
+                        for(int i=0;i<VisualTreeHelper.GetChildrenCount(parent);i++)
+                            Inspect(VisualTreeHelper.GetChild(parent,i));
+                    }
+                    for(int step=0;step<=107;step++) {
+                        if (step==0 || step==107) Fold(step==0,false);
+                        else PaintMotion(step/100.0,false);
+                        panel.InvalidateMeasure();
+                        surface.InvalidateMeasure();
+                        panel.Measure(new Size(1000,1000));
+                        panel.Arrange(new Rect(panel.DesiredSize));
+                        panel.UpdateLayout();
+                        Inspect(surface);
+                    }
+                    if (positions.Count<16) throw new Exception("Missing quota labels");
+                    Console.WriteLine("OK: {0} fixed labels across 108 phases, docked={1}",positions.Count,snap);
+                    panel.Children.Remove(surface);
+                }
+            } finally {
+                panel.Children.Remove(surface);
+                window.Content=surface;
+            }
+        }
         public void TestTransition(Usage data) {
             // Run the real WPF dispatcher and rendering clock without showing sample data.
             window.Opacity=0;

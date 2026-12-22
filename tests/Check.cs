@@ -127,6 +127,7 @@ class Check {
                 Assert(spring.Position==0);
             }
             Console.WriteLine("OK: spring, reversal, settlement at 30-240 Hz");
+            island.TestTextPositions(pro);
             if(Array.IndexOf(args,"--offline")<0) island.TestTransition(pro);
             Console.WriteLine("OK: contracts, quotas, key format, rendering");
             return 0;
