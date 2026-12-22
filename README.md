@@ -7,7 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Wuyuhang0729/RoutinIsland/raw/refs/heads/main/RoutinIsland.exe"><strong>下载 Windows x64 版</strong></a> ·
+  <a href="https://github.com/Wuyuhang0729/RoutinIsland/releases/latest/download/RoutinIsland.exe"><strong>下载 Windows x64 正式版</strong></a> ·
+  <a href="https://github.com/Wuyuhang0729/RoutinIsland/releases/latest">发行说明与校验文件</a> ·
   <a href="使用说明.md">完整使用说明</a> ·
   <a href="https://routin.ai/dashboard/plans">Routin 套餐页</a>
 </p>
