@@ -1,0 +1,31 @@
+name: Publish Windows release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify the Windows build and publish the tagged version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="releases/$GITHUB_REF_NAME.md"
+          test -s "$notes"
+          test -s RoutinIsland.exe
+          sha256sum RoutinIsland.exe > RoutinIsland.exe.sha256
+          grep -Fq "$(cut -d ' ' -f 1 RoutinIsland.exe.sha256)" "$notes"
+          gh release create "$GITHUB_REF_NAME" RoutinIsland.exe RoutinIsland.exe.sha256 \
+            --verify-tag --title "Routin Island $GITHUB_REF_NAME · Windows 额度悬浮岛" \
+            --notes-file "$notes"
