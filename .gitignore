@@ -1,0 +1,16 @@
+# Local subscription and window state
+subscription.dat*
+window.txt
+.env*
+*.log
+
+# Build intermediates, test images and previous versions
+.vs/
+bin/
+obj/
+*.user
+*.pdb
+*.exe
+!/RoutinIsland.exe
+/tests/*.png
+/tests/render/
