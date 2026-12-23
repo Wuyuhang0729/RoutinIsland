@@ -101,19 +101,23 @@ class Check {
                 var fig=Island.Outline(354,h,t).GetFlattenedPathGeometry(.05,
                     System.Windows.Media.ToleranceType.Absolute).Figures[0];
                 var prev=fig.StartPoint;
+                bool flatBottom=false;
                 foreach(var segment in fig.Segments) {
                     var points=segment is System.Windows.Media.LineSegment line ?
                         new System.Windows.Media.PointCollection {line.Point} :
                         ((System.Windows.Media.PolyLineSegment)segment).Points;
                     foreach(var pt in points) {
                         if (pt==fig.StartPoint && prev.X>229) continue;
+                        if (prev.X<=159 && pt.X>=299 && Math.Abs(prev.Y-h)<.001 && Math.Abs(pt.Y-h)<.001)
+                            flatBottom=true;
                         if(pt.X<prev.X-.001 || (pt.X<=229 ? pt.Y<prev.Y-.001 : pt.Y>prev.Y+.001))
                             throw new Exception($"Contour at {t} {scale}: {prev} -> {pt}, start {fig.StartPoint}");
                         prev=pt;
                     }
                 }
+                if (!flatBottom) throw new Exception($"Bottom edge is not level at {t}, scale {scale}");
             }
-            Console.WriteLine("OK: 428 edge profiles, no indentation or backtracking");
+            Console.WriteLine("OK: 428 edge profiles, flat bottom, no indentation or backtracking");
             for(int hz=30;hz<=240;hz+=30) {
                 spring.Reset(0);
                 for(int i=0;i<hz*2;i++){

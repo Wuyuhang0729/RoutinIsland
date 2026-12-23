@@ -292,28 +292,27 @@ namespace RoutinIsland {
         internal static StreamGeometry Outline(double w,double h,double p) {
             double t=Math.Min(1,p), wave=Math.Pow(Math.Sin(Math.PI*t),2);
             double inset=56*(1-Ease(t/.55));
-            double total=w+104, mid=total/2, lip=12-9*Ease(t/.65)+inset;
+            double total=w+104, lip=12-9*Ease(t/.65)+inset;
             double side=46-3*Ease(t)-2*wave+inset;
-            double drop=Math.Min(h*.13,20)*wave;
-            double radius=Math.Min((h-drop)*.5,25+9*t+15*wave);
-            double gap=Math.Max(0,h-drop-2*radius);
+            double radius=Math.Min(h*.5,25+9*t+15*wave);
+            double gap=Math.Max(0,h-2*radius);
             double slope=.40*(1-Ease(gap/54));
             double x=side+gap*slope, y=radius+gap;
             double bend=radius*(.68-.12*Ease(gap/54));
             double edge=x+34+19*wave;
-            double handle=Math.Min(44,(mid-edge)*.4);
             Point[] a={
                 new Point(lip,0),
                 new Point(lip+22,0),new Point(side-bend*slope,radius-bend),new Point(side,radius),
                 new Point(side+gap*slope/3,radius+gap/3),new Point(x-gap*slope/3,y-gap/3),new Point(x,y),
-                new Point(x+bend*slope,y+bend),new Point(edge-22,h-drop*1.18),new Point(edge,h-drop),
-                new Point(edge+handle,h-drop+drop*.18*handle/22),new Point(mid-handle,h),new Point(mid,h)
+                new Point(x+bend*slope,y+bend),new Point(edge-22,h),new Point(edge,h)
             };
             var shape=new StreamGeometry();
             Point Mirror(Point q) => new Point(total-q.X,q.Y);
             using (var g=shape.Open()) {
                 g.BeginFigure(a[0],true,true);
                 for(int i=1;i<a.Length;i+=3) g.BezierTo(a[i],a[i+1],a[i+2],true,true);
+                // Both corner tangents meet a single level edge, even during overshoot.
+                g.LineTo(Mirror(a[a.Length-1]),true,true);
                 for(int i=a.Length-2;i>0;i-=3) g.BezierTo(Mirror(a[i]),Mirror(a[i-1]),Mirror(a[i-2]),true,true);
             }
             shape.Freeze();
